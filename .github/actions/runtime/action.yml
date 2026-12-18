@@ -1,0 +1,49 @@
+name: ARM64 runtime
+description: Compile iOS dependency libraries and link-check the launcher
+runs:
+  using: composite
+  steps:
+    - name: Verify Apple SDK and prepare pinned sources
+      shell: bash
+      id: sdk
+      run: |
+        bash Build/engine.sh prepare
+        echo "version=$(xcodebuild -version | tail -1 | awk '{print $NF}')" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+      id: runtime
+      with:
+        path: local/rex/out/ios-arm64
+        key: rex-arm64-v1-${{ steps.sdk.outputs.version }}-0834472-ade1c7e-1.4.2
+    - name: Compile patched iOS runtime
+      shell: bash
+      if: steps.runtime.outputs.cache-hit != 'true'
+      run: bash Build/engine.sh runtime
+    - name: Verify runtime libraries
+      shell: bash
+      run: DRIVER=vulkan bash Build/engine.sh verify
+    - uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+      if: steps.runtime.outputs.cache-hit != 'true'
+      with:
+        path: local/rex/out/ios-arm64
+        key: ${{ steps.runtime.outputs.cache-primary-key }}
+    - name: Link SwiftUI and Objective-C++ host
+      shell: bash
+      run: bash Build/host.sh check
+    - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+      id: driver
+      if: env.DRIVER == 'metal'
+      with:
+        path: local/bridge/local/xenios-gpu/ios/librexgpu-xenos-metal.dylib
+        key: metal-v1-${{ steps.sdk.outputs.version }}-0761cac-ade1c7e-0834472
+    - name: Build Metal graphics library
+      if: env.DRIVER == 'metal' && steps.driver.outputs.cache-hit != 'true'
+      shell: bash
+      run: bash Build/engine.sh metal
+    - name: Check ARM64 device libraries
+      shell: bash
+      run: bash Build/engine.sh verify
+    - uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+      if: env.DRIVER == 'metal' && steps.driver.outputs.cache-hit != 'true'
+      with:
+        path: local/bridge/local/xenios-gpu/ios/librexgpu-xenos-metal.dylib
+        key: ${{ steps.driver.outputs.cache-primary-key }}
