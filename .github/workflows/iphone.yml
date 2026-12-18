@@ -1,0 +1,32 @@
+name: Crssiphn · iPhone
+on:
+  push:
+    branches: [main]
+    paths: ['App/Disc.swift', 'App/Console.swift', 'Build/package.sh', 'Build/bundle.py', 'Build/Icon.swift', 'Tests/DiscCases.swift']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  disc:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Run native disc reader tests
+        run: |
+          xcrun swiftc -parse-as-library App/Disc.swift Tests/DiscCases.swift -o "$RUNNER_TEMP/DiscCases"
+          "$RUNNER_TEMP/DiscCases"
+      - name: Build unsigned disc utility
+        run: bash Build/package.sh prepare
+      - name: Save the standalone iPhone utility
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Crssiphn-Disc
+          path: out/prepare/Crssiphn-Disc.ipa
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
