@@ -1,0 +1,23 @@
+# Never commit disc data, recompiled code, build products or signing files.
+*.[iI][sS][oO]
+*.[xX][eE][xX]
+*.xex.*
+*.ipa
+*.p12
+*.cer
+*.mobileprovision
+*.dSYM
+*.app/
+*.dylib
+*.o
+*.a
+*.zip
+.env*
+.DS_Store
+__pycache__/
+local/
+out/
+generated/
+DerivedData/
+.cache/
+vendor/
